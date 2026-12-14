@@ -1,0 +1,4 @@
+setwd("C:/Users/Nafis Imtiaz/Desktop/DS/MY WORK/MID")
+getwd()
+list.files()
+source("MID Assignment.R", echo=TRUE)

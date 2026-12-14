@@ -1,0 +1,28 @@
+{
+    "id": "FE6CADC3",
+    "path": null,
+    "project_path": null,
+    "type": "object_explorer",
+    "hash": "0",
+    "contents": "",
+    "dirty": false,
+    "created": 1797133224504.0,
+    "source_on_save": false,
+    "relative_order": 6,
+    "properties": {
+        "id": "07fa2cd297614e9b8afc6f771eb4c845",
+        "name": "nb_model",
+        "title": "nb_model",
+        "language": "R",
+        "source_window_id": "",
+        "Source": "Source"
+    },
+    "folds": "",
+    "lastKnownWriteTime": 1925364225864,
+    "encoding": "",
+    "collab_server": "",
+    "source_window": "",
+    "last_content_update": 1797133224504,
+    "read_only": false,
+    "read_only_alternatives": []
+}

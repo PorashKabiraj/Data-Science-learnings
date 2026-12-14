@@ -1,0 +1,297 @@
+# ==========================================
+# STEP 1: LOAD DATASET & INITIAL INSPECTION
+# ==========================================
+# Check current working directory and load NMES1988.csv
+getwd()
+df <- read.csv("NMES1988.csv", sep = ",")
+
+# Inspect structure and first 6 rows
+str(df)
+
+
+# Remove the ID column 'rownames' so only the 19 actual features remain (10 numerical, 9 categorical)
+df <- df[, -1]
+str(df)
+
+
+# ==========================================
+# STEP 2: DELETE FEATURE VALUES & HANDLE MISSING VALUES
+# ==========================================
+# NMES1988 has 0 missing values initially. We delete some values (set to NA) 
+# across both numerical (visits, age, income) and categorical (health, insurance) features.
+df$visits[1:10] <- NA
+df$age[11:20] <- NA
+df$income[21:30] <- NA
+df$health[31:40] <- NA
+df$insurance[41:50] <- NA
+
+# Check total missing values per column (50 NAs total, 10 in each of the 5 columns)
+colSums(is.na(df))
+
+# Method i: Discard Instances (removes rows containing any NA, leaving 4356 rows)
+df_discard <- na.omit(df)
+colSums(is.na(df_discard))
+
+# Method ii: Replace by Average Value (numerical) and Most Frequent Value (categorical)
+# Numerical columns -> replace NA with mean()
+df$visits <- ifelse(is.na(df$visits), mean(df$visits, na.rm = TRUE), df$visits)
+df$age <- ifelse(is.na(df$age), mean(df$age, na.rm = TRUE), df$age)
+df$income <- ifelse(is.na(df$income), mean(df$income, na.rm = TRUE), df$income)
+
+# Find most frequent category using table()
+table(df$health)
+table(df$insurance)
+
+# Categorical columns -> replace NA with most frequent value ("average" and "yes")
+df$health <- ifelse(is.na(df$health), "average", df$health)
+df$insurance <- ifelse(is.na(df$insurance), "yes", df$insurance)
+
+# Verify 0 missing values remain
+colSums(is.na(df))
+
+
+# ==========================================
+# STEP 3: ADD, CHECK, AND HANDLE NOISY DATA
+# ==========================================
+# Add extreme/corrupted noise to numerical (age, school) and categorical (gender, married) features
+df$age[51:55] <- 999
+df$school[56:60] <- 150
+df$gender[61:65] <- "unknown"
+df$married[66:70] <- "noisy"
+
+# Check noisy values using summary() and table()
+summary(df$age)
+summary(df$school)
+table(df$gender)
+table(df$married)
+
+# Convert detected noisy values to NA using ifelse()
+df$age <- ifelse(df$age > 12, NA, df$age)
+df$school <- ifelse(df$school > 30, NA, df$school)
+df$gender <- ifelse(df$gender != "male" & df$gender != "female", NA, df$gender)
+df$married <- ifelse(df$married != "yes" & df$married != "no", NA, df$married)
+
+# Check how many noisy values were turned into NA
+colSums(is.na(df))
+
+# Replace noisy NAs with mean (for numerical) and mode/most frequent (for categorical)
+df$age <- ifelse(is.na(df$age), mean(df$age, na.rm = TRUE), df$age)
+df$school <- ifelse(is.na(df$school), mean(df$school, na.rm = TRUE), df$school)
+df$gender <- ifelse(is.na(df$gender), "female", df$gender)
+df$married <- ifelse(is.na(df$married), "yes", df$married)
+
+colSums(is.na(df))
+
+
+# ==========================================
+# STEP 4: CHECK AND HANDLE INVALID DATA
+# ==========================================
+# Add negative visits for demonstration (note: income already has 3 negative rows in raw NMES1988!)
+df$visits[71:75] <- -5
+
+# Check minimum values to spot invalid negative numbers
+min(df$visits)
+min(df$income)
+min(df$age)
+min(df$school)
+
+# Replace invalid negative values (< 0) with NA
+df$visits <- ifelse(df$visits < 0, NA, df$visits)
+df$income <- ifelse(df$income < 0, NA, df$income)
+df$age <- ifelse(df$age < 0, NA, df$age)
+df$school <- ifelse(df$school < 0, NA, df$school)
+
+colSums(is.na(df))
+
+# Impute invalid NAs with column mean
+df$visits <- ifelse(is.na(df$visits), mean(df$visits, na.rm = TRUE), df$visits)
+df$income <- ifelse(is.na(df$income), mean(df$income, na.rm = TRUE), df$income)
+df$age <- ifelse(is.na(df$age), mean(df$age, na.rm = TRUE), df$age)
+df$school <- ifelse(is.na(df$school), mean(df$school, na.rm = TRUE), df$school)
+
+colSums(is.na(df))
+
+
+# ==========================================
+# STEP 5: DATA TRANSFORMATION & NORMALIZATION
+# ==========================================
+# Keep a copy with text labels for categorical plots in Step 7, or convert categorical to numeric codes
+df_plot <- df
+
+# Data Transformation: Convert categorical string features into numerical encoding using ifelse()
+df$health <- ifelse(df$health == "poor", 1, ifelse(df$health == "average", 2, 3))
+df$adl <- ifelse(df$adl == "limited", 1, 0)
+df$region <- ifelse(df$region == "northeast", 1, ifelse(df$region == "midwest", 2, ifelse(df$region == "west", 3, 4)))
+df$afam <- ifelse(df$afam == "yes", 1, 0)
+df$gender <- ifelse(df$gender == "male", 1, 0)
+df$married <- ifelse(df$married == "yes", 1, 0)
+df$employed <- ifelse(df$employed == "yes", 1, 0)
+df$insurance <- ifelse(df$insurance == "yes", 1, 0)
+df$medicaid <- ifelse(df$medicaid == "yes", 1, 0)
+
+# Data Normalization: Min-Max Normalization (x - min) / (max - min) stored in df_norm
+df_norm <- df
+df_norm$visits <- (df$visits - min(df$visits)) / (max(df$visits) - min(df$visits))
+df_norm$age <- (df$age - min(df$age)) / (max(df$age) - min(df$age))
+df_norm$school <- (df$school - min(df$school)) / (max(df$school) - min(df$school))
+df_norm$income <- (df$income - min(df$income)) / (max(df$income) - min(df$income))
+summary(df_norm)
+
+
+# ==========================================
+# STEP 6: CHECK AND HANDLE DATA OUTLIERS
+# ==========================================
+# Visualize outliers before handling using boxplot()
+par(mfrow = c(2, 2))
+boxplot(df$visits, main = "Visits Before Outlier Handling", col = "red")
+boxplot(df$income, main = "Income Before Outlier Handling", col = "red")
+boxplot(df$age, main = "Age Before Outlier Handling", col = "red")
+boxplot(df$school, main = "School Before Outlier Handling", col = "red")
+
+# Handle outliers using the 1.5 * IQR rule for visits, income, age, and school
+q1_v <- quantile(df$visits, 0.25)
+q3_v <- quantile(df$visits, 0.75)
+iqr_v <- q3_v - q1_v
+df$visits <- ifelse(df$visits < (q1_v - 1.5 * iqr_v) | df$visits > (q3_v + 1.5 * iqr_v), NA, df$visits)
+df$visits <- ifelse(is.na(df$visits), mean(df$visits, na.rm = TRUE), df$visits)
+
+q1_i <- quantile(df$income, 0.25)
+q3_i <- quantile(df$income, 0.75)
+iqr_i <- q3_i - q1_i
+df$income <- ifelse(df$income < (q1_i - 1.5 * iqr_i) | df$income > (q3_i + 1.5 * iqr_i), NA, df$income)
+df$income <- ifelse(is.na(df$income), mean(df$income, na.rm = TRUE), df$income)
+
+q1_a <- quantile(df$age, 0.25)
+q3_a <- quantile(df$age, 0.75)
+iqr_a <- q3_a - q1_a
+df$age <- ifelse(df$age < (q1_a - 1.5 * iqr_a) | df$age > (q3_a + 1.5 * iqr_a), NA, df$age)
+df$age <- ifelse(is.na(df$age), mean(df$age, na.rm = TRUE), df$age)
+
+q1_s <- quantile(df$school, 0.25)
+q3_s <- quantile(df$school, 0.75)
+iqr_s <- q3_s - q1_s
+df$school <- ifelse(df$school < (q1_s - 1.5 * iqr_s) | df$school > (q3_s + 1.5 * iqr_s), NA, df$school)
+df$school <- ifelse(is.na(df$school), mean(df$school, na.rm = TRUE), df$school)
+
+# Visualize boxplots after handling outliers
+par(mfrow = c(2, 2))
+boxplot(df$visits, main = "Visits After Outlier Handling", col = "green")
+boxplot(df$income, main = "Income After Outlier Handling", col = "green")
+boxplot(df$age, main = "Age After Outlier Handling", col = "green")
+boxplot(df$school, main = "School After Outlier Handling", col = "green")
+par(mfrow = c(1, 1))
+
+# Save the updated, cleaned dataset to submit on the portal (Instruction 1)
+write.csv(df, "NMES1988_updated.csv", row.names = FALSE)
+
+
+# ==========================================
+# STEP 7: DESCRIPTIVE STATISTICS & PLOTS
+# ==========================================
+# Calculate descriptive statistics (min, max, mean, sd, summary, frequency tables)
+summary(df)
+
+min(df$visits)
+max(df$visits)
+mean(df$visits)
+sd(df$visits)
+
+min(df$income)
+max(df$income)
+mean(df$income)
+sd(df$income)
+
+min(df$age)
+max(df$age)
+mean(df$age)
+sd(df$age)
+
+table(df_plot$health)
+table(df_plot$region)
+table(df_plot$gender)
+table(df_plot$insurance)
+
+# Plot 1: Barplot & Horizontal Factor Plot (matching plots.R and linear.R)
+barplot(table(df_plot$health), col = "blue", main = "Health Status Count", xlab = "Health", ylab = "Count")
+df_plot$region <- as.factor(df_plot$region)
+plot(df_plot$region, horiz = TRUE, col = "orange", main = "Region Distribution")
+
+# Plot 2: Pie Chart with Percentages (matching plots.R pattern)
+slices <- table(df_plot$health)
+lbls <- names(slices)
+pct <- round(slices / sum(slices) * 100)
+lbls2 <- paste(lbls, " ", pct, "%", sep = "")
+pie(slices, labels = lbls2, col = rainbow(length(lbls2)), main = "Health Status Percentage")
+
+# Plot 3: Side-by-side Histograms
+par(mfrow = c(1, 2))
+hist(df$visits, col = "lightblue", main = "Histogram of Visits", xlab = "Visits")
+hist(df$income, col = "lightgreen", main = "Histogram of Income", xlab = "Income")
+par(mfrow = c(1, 1))
+
+# Plot 4: Histogram with Normal Density Curve (exact pattern from plots.R)
+x <- df$age
+h <- hist(x, breaks = 12, col = "red", xlab = "Age (in 10s of years)", main = "Histogram of Age with Normal Curve")
+xfit <- seq(min(x, na.rm = TRUE), max(x, na.rm = TRUE), length = 40)
+yfit <- dnorm(xfit, mean = mean(x), sd = sd(x))
+yfit <- yfit * diff(h$mids[1:2]) * length(x)
+lines(xfit, yfit, col = "blue", lwd = 2)
+box()
+
+# Plot 5: Notched Boxplot by Category (exact pattern from plots.R)
+boxplot(visits ~ health, data = df_plot, notch = TRUE, varwidth = TRUE, col = "red", main = "Visits by Health Status")
+
+
+# ==========================================
+# STEP 8: DATASET SPLIT (80% TRAINING, 20% TESTING)
+# ==========================================
+# 80% of 4406 rows = 3525 training rows; remaining 881 rows = testing set
+train_size <- round(0.80 * nrow(df))
+train_df <- df[1:train_size, ]
+test_df <- df[(train_size + 1):nrow(df), ]
+
+nrow(train_df)
+nrow(test_df)
+
+
+# ==========================================
+# STEP 9: FEATURE SELECTION & REGRESSION MODEL
+# ==========================================
+# Fit full linear regression model on all features first to inspect p-values (significance)
+full_model <- lm(visits ~ ., data = train_df)
+summary(full_model)
+
+# Check correlation of features with target variable 'visits'
+cor(train_df[, c("visits", "chronic", "hospital", "nvisits", "emergency", "school", "health", "insurance", "medicaid")])
+
+# Select statistically significant features (p < 0.01) to build our final Regression Model
+x1 <- train_df$chronic
+x2 <- train_df$hospital
+x3 <- train_df$nvisits
+x4 <- train_df$school
+x5 <- train_df$health
+x6 <- train_df$insurance
+x7 <- train_df$medicaid
+y <- train_df$visits
+
+model <- lm(y ~ x1 + x2 + x3 + x4 + x5 + x6 + x7)
+summary(model)
+
+# Predict on the training set and calculate MSE & RMSE (matching your linear regression lab script)
+predicted_y <- predict(model)
+comparison <- data.frame(Actual_Visits = y, Predicted_Visits = predicted_y, Error = residuals(model))
+head(comparison)
+
+mse <- mean(residuals(model)^2)
+rmse <- sqrt(mse)
+print(paste("MSE:", round(mse, 4)))
+print(paste("RMSE:", round(rmse, 4)))
+
+# Plot Actual vs Predicted & Feature Trendlines (matching your linear.R script)
+par(mfrow = c(1, 2))
+plot(y, predicted_y, main = "Actual vs Predicted Visits", xlab = "Actual Visits (y)", ylab = "Predicted Visits", pch = 16, col = "blue")
+abline(0, 1, col = "red", lwd = 2)
+
+plot(x1, y, main = "Chronic Conditions vs Visits", xlab = "Chronic Conditions (x1)", ylab = "Visits (y)", pch = 16, col = "green")
+abline(lm(y ~ x1), col = "red", lwd = 2)
+par(mfrow = c(1, 1))

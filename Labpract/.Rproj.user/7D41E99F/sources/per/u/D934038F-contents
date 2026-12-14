@@ -1,0 +1,69 @@
+a<-"Hello"
+print(str)
+
+study_hour <- c(4,6,3,5)
+cgpa <- c(3.4,3.9,3.2,3.8)
+scholarship<-c(FALSE,TRUE,FALSE,TRUE)
+df <- data.frame(study_hour,cgpa,scholarship)
+print(df$study_hour,df$cgpa)
+
+
+
+
+# 1. Define variables and build the model (Your exact code)
+x1 <- df_stu$credit
+x2 <- df_stu$study_hour
+y  <- df_stu$cgpa
+
+model <- lm(y ~ x1 + x2)
+summary(model)
+
+# 2. Extract Model Coefficients (Intercept, b1, b2)
+# Regression Equation: y = b0 + (b1 * x1) + (b2 * x2)
+b0 <- coef(model)[1]  # Intercept
+b1 <- coef(model)[2]  # Slope for credit (x1)
+b2 <- coef(model)[3]  # Slope for study_hour (x2)
+
+print(paste("Intercept (b0):", round(b0, 4)))
+print(paste("Credit slope (b1):", round(b1, 4)))
+print(paste("Study Hour slope (b2):", round(b2, 4)))
+
+# 3. Predict CGPA for the existing dataset
+predicted_y <- predict(model)
+
+# Compare Actual vs Predicted CGPA in a table
+comparison <- data.frame(Actual_CGPA = y, Predicted_CGPA = predicted_y, Error = residuals(model))
+print(comparison)
+
+# 4. Predict CGPA for a NEW student (e.g., 110 credits and 6 study hours)
+new_data <- data.frame(x1 = 110, x2 = 6)
+new_pred <- predict(model, newdata = new_data)
+print(paste("Predicted CGPA for new student:", round(new_pred, 2)))
+
+# 5. Calculate Model Error (Mean Squared Error & Root Mean Squared Error)
+mse <- mean(residuals(model)^2)
+rmse <- sqrt(mse)
+print(paste("MSE:", round(mse, 4)))
+print(paste("RMSE:", round(rmse, 4)))
+
+# 6. Visualization for Linear Regression
+par(mfrow=c(1,2))
+
+# Plot 1: Actual vs Predicted CGPA
+plot(y, predicted_y,
+     main="Actual vs Predicted CGPA",
+     xlab="Actual CGPA (y)",
+     ylab="Predicted CGPA",
+     pch=16, col="blue")
+abline(0, 1, col="red", lwd=2) # Ideal 45-degree line
+
+# Plot 2: Study Hour (x2) vs CGPA (y) with simple regression trendline
+plot(x2, y,
+     main="Study Hour vs CGPA",
+     xlab="Study Hour (x2)",
+     ylab="CGPA (y)",
+     pch=16, col="darkgreen")
+abline(lm(y ~ x2), col="red", lwd=2)
+
+# Reset layout
+par(mfrow=c(1,1))
